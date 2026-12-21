@@ -40,7 +40,10 @@ public class ApplicationService {
         return applicationRepository.findByUserEmail(email)
                 .stream().map(this::toResponse).toList();
     }
-
+    public List<ApplicationResponse> getAll() {
+        return applicationRepository.findAll()
+                .stream().map(this::toResponse).toList();
+    }
     public ApplicationResponse toResponse(Application a) {
         return new ApplicationResponse(a.getId(), a.getUser().getFullName(),
                 a.getUser().getEmail(), a.getDomain(), a.getCollege(), a.getSkills(),
