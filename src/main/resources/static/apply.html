@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apply</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container mt-4" style="max-width:520px">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3>Internship Application</h3>
+      <button class="btn btn-outline-secondary btn-sm" onclick="logout()">Logout</button>
+    </div>
+
+    <div id="formBox">
+      <select id="domain" class="form-select mb-2">
+        <option value="">Select domain</option>
+        <option>Full Stack Development</option>
+        <option>Frontend Development</option>
+        <option>Backend Development</option>
+        <option>Data Analytics</option>
+      </select>
+      <input id="college" class="form-control mb-2" placeholder="College">
+      <input id="skills" class="form-control mb-2" placeholder="Skills (e.g. Java, SQL, HTML)">
+      <input id="resumeLink" class="form-control mb-3" placeholder="Resume link">
+      <button class="btn btn-primary w-100" onclick="submitApplication()">Submit</button>
+    </div>
+
+    <div id="statusBox" class="card p-3 d-none"></div>
+    <p id="msg" class="mt-3 text-danger"></p>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) location.href = 'login.html';
+
+    function authHeaders() {
+      return {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token};
+    }
+
+    function logout() {
+      localStorage.clear();
+      location.href = 'login.html';
+    }
+
+    function showStatus(a) {
+      document.getElementById('formBox').classList.add('d-none');
+      const box = document.getElementById('statusBox');
+      box.classList.remove('d-none');
+      box.innerHTML = `
+        <h5>Your application</h5>
+        <p class="mb-1"><b>Domain:</b> ${a.domain}</p>
+        <p class="mb-1"><b>College:</b> ${a.college}</p>
+        <p class="mb-1"><b>Skills:</b> ${a.skills}</p>
+        <p class="mb-2"><b>Status:</b> <span class="badge bg-info">${a.status}</span></p>`;
+    }
+
+    async function loadMine() {
+      const res = await fetch('/api/applications/mine', {headers: authHeaders()});
+      if (res.status === 401 || res.status === 403) return logout();
+      const list = await res.json();
+      if (list.length > 0) showStatus(list[0]);
+    }
+
+    async function submitApplication() {
+      const body = {
+        domain: document.getElementById('domain').value,
+        college: document.getElementById('college').value,
+        skills: document.getElementById('skills').value,
+        resumeLink: document.getElementById('resumeLink').value
+      };
+      if (!body.domain || !body.college || !body.skills) {
+        document.getElementById('msg').innerText = 'Please fill domain, college and skills.';
+        return;
+      }
+      const res = await fetch('/api/applications', {
+        method: 'POST', headers: authHeaders(), body: JSON.stringify(body)
+      });
+      if (res.status === 401 || res.status === 403) return logout();
+      const data = await res.json();
+      if (res.ok) showStatus(data);
+      else document.getElementById('msg').innerText = data.message;
+    }
+
+    loadMine();
+  </script>
+</body>
+</html>

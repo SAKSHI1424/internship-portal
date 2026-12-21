@@ -30,8 +30,8 @@
       if (res.ok) {
         localStorage.setItem('token', data.token);
         localStorage.setItem('role', data.role);
-        document.getElementById('msg').innerText = 'Login successful! Role: ' + data.role;
-      } else {
+location.href = data.role === 'ADMIN' ? 'admin.html' : 'apply.html';
+} else {
         document.getElementById('msg').innerText = data.message;
       }
     }

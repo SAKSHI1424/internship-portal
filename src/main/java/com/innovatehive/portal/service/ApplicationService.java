@@ -1,0 +1,49 @@
+package com.innovatehive.portal.service;
+
+import com.innovatehive.portal.dto.ApplicationRequest;
+import com.innovatehive.portal.dto.ApplicationResponse;
+import com.innovatehive.portal.entity.Application;
+import com.innovatehive.portal.entity.User;
+import com.innovatehive.portal.repository.ApplicationRepository;
+import com.innovatehive.portal.repository.UserRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class ApplicationService {
+
+    private final ApplicationRepository applicationRepository;
+    private final UserRepository userRepository;
+
+    public ApplicationService(ApplicationRepository applicationRepository,
+                              UserRepository userRepository) {
+        this.applicationRepository = applicationRepository;
+        this.userRepository = userRepository;
+    }
+
+    public ApplicationResponse submit(String email, ApplicationRequest req) {
+        if (applicationRepository.existsByUserEmail(email)) {
+            throw new IllegalStateException("You have already submitted an application");
+        }
+        User user = userRepository.findByEmail(email).orElseThrow();
+        Application app = new Application();
+        app.setUser(user);
+        app.setDomain(req.domain());
+        app.setCollege(req.college());
+        app.setSkills(req.skills());
+        app.setResumeLink(req.resumeLink());
+        return toResponse(applicationRepository.save(app));
+    }
+
+    public List<ApplicationResponse> getMine(String email) {
+        return applicationRepository.findByUserEmail(email)
+                .stream().map(this::toResponse).toList();
+    }
+
+    public ApplicationResponse toResponse(Application a) {
+        return new ApplicationResponse(a.getId(), a.getUser().getFullName(),
+                a.getUser().getEmail(), a.getDomain(), a.getCollege(), a.getSkills(),
+                a.getResumeLink(), a.getStatus().name(), a.getSubmittedAt());
+    }
+}
