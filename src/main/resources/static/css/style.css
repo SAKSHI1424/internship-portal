@@ -1,0 +1,55 @@
+:root {
+  --brand: #4f46e5;
+  --brand-dark: #4338ca;
+}
+
+body {
+  background-color: #e8ecfb !important;
+}
+
+h3 {
+  color: var(--brand-dark);
+  font-weight: 700;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--brand);
+  --bs-btn-border-color: var(--brand);
+  --bs-btn-hover-bg: var(--brand-dark);
+  --bs-btn-hover-border-color: var(--brand-dark);
+  --bs-btn-active-bg: var(--brand-dark);
+  --bs-btn-active-border-color: var(--brand-dark);
+}
+
+.table-light {
+  --bs-table-bg: var(--brand);
+  --bs-table-color: #fff;
+  --bs-table-border-color: var(--brand-dark);
+}
+
+.card {
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.auth-box {
+  max-width: 420px;
+  margin: 80px auto 0;
+  background: #ffffff;
+  padding: 32px 28px;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(79, 70, 229, 0.15);
+  text-align: center;
+}
+
+.auth-box input {
+  text-align: left;
+}
+
+.auth-box a {
+  color: var(--brand);
+}
+
+.auth-box .btn {
+  padding: 10px;
+}
