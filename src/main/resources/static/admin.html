@@ -13,6 +13,24 @@
       <button class="btn btn-outline-secondary btn-sm" onclick="logout()">Logout</button>
     </div>
 
+    <div class="row g-2 mb-3">
+      <div class="col-12 col-md-8">
+        <input id="search" class="form-control" placeholder="Search by name, email, college or skills"
+               oninput="applyFilters()">
+      </div>
+      <div class="col-12 col-md-4">
+        <select id="statusFilter" class="form-select" onchange="applyFilters()">
+          <option value="">All statuses</option>
+          <option>PENDING</option>
+          <option>SHORTLISTED</option>
+          <option>SELECTED</option>
+          <option>REJECTED</option>
+        </select>
+      </div>
+    </div>
+
+    <p id="count" class="text-muted mb-2"></p>
+
     <div class="table-responsive">
       <table class="table table-bordered table-hover bg-white">
         <thead class="table-light">
@@ -33,6 +51,7 @@
 
     const STATUSES = ['PENDING', 'SHORTLISTED', 'SELECTED', 'REJECTED'];
     const COLORS = {PENDING: 'secondary', SHORTLISTED: 'info', SELECTED: 'success', REJECTED: 'danger'};
+    let allApplications = [];
 
     function logout() {
       localStorage.clear();
@@ -53,8 +72,22 @@
       loadApplications();
     }
 
+    function applyFilters() {
+      const text = document.getElementById('search').value.toLowerCase().trim();
+      const status = document.getElementById('statusFilter').value;
+      const filtered = allApplications.filter(a => {
+        const matchesText = !text || [a.applicantName, a.applicantEmail, a.college, a.skills]
+          .some(v => (v || '').toLowerCase().includes(text));
+        const matchesStatus = !status || a.status === status;
+        return matchesText && matchesStatus;
+      });
+      render(filtered);
+    }
+
     function render(list) {
       const tbody = document.getElementById('rows');
+      document.getElementById('count').innerText =
+        'Showing ' + list.length + ' of ' + allApplications.length + ' applications';
       if (list.length === 0) {
         tbody.innerHTML = '';
         document.getElementById('msg').innerText = 'No applications found.';
@@ -83,7 +116,8 @@
         headers: {'Authorization': 'Bearer ' + token}
       });
       if (res.status === 401 || res.status === 403) return logout();
-      render(await res.json());
+      allApplications = await res.json();
+      applyFilters();
     }
 
     loadApplications();
