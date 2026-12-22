@@ -18,7 +18,7 @@
         <thead class="table-light">
           <tr>
             <th>Name</th><th>Email</th><th>Domain</th><th>College</th>
-            <th>Skills</th><th>Status</th><th>Submitted</th>
+            <th>Skills</th><th>Status</th><th>Change status</th><th>Submitted</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -31,22 +31,36 @@
     const token = localStorage.getItem('token');
     if (!token || localStorage.getItem('role') !== 'ADMIN') location.href = 'login.html';
 
+    const STATUSES = ['PENDING', 'SHORTLISTED', 'SELECTED', 'REJECTED'];
+    const COLORS = {PENDING: 'secondary', SHORTLISTED: 'info', SELECTED: 'success', REJECTED: 'danger'};
+
     function logout() {
       localStorage.clear();
       location.href = 'login.html';
     }
 
-    async function loadApplications() {
-      const res = await fetch('/api/admin/applications', {
-        headers: {'Authorization': 'Bearer ' + token}
+    async function updateStatus(id, status) {
+      const res = await fetch('/api/admin/applications/' + id + '/status', {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
+        body: JSON.stringify({status: status})
       });
       if (res.status === 401 || res.status === 403) return logout();
-      const list = await res.json();
+      if (!res.ok) {
+        const data = await res.json();
+        document.getElementById('msg').innerText = data.message;
+      }
+      loadApplications();
+    }
+
+    function render(list) {
       const tbody = document.getElementById('rows');
       if (list.length === 0) {
-        document.getElementById('msg').innerText = 'No applications yet.';
+        tbody.innerHTML = '';
+        document.getElementById('msg').innerText = 'No applications found.';
         return;
       }
+      document.getElementById('msg').innerText = '';
       tbody.innerHTML = list.map(a => `
         <tr>
           <td>${a.applicantName}</td>
@@ -54,9 +68,22 @@
           <td>${a.domain}</td>
           <td>${a.college}</td>
           <td>${a.skills}</td>
-          <td><span class="badge bg-info">${a.status}</span></td>
+          <td><span class="badge bg-${COLORS[a.status]}">${a.status}</span></td>
+          <td>
+            <select class="form-select form-select-sm" onchange="updateStatus(${a.id}, this.value)">
+              ${STATUSES.map(s => `<option ${s === a.status ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
           <td>${a.submittedAt.replace('T', ' ').substring(0, 16)}</td>
         </tr>`).join('');
+    }
+
+    async function loadApplications() {
+      const res = await fetch('/api/admin/applications', {
+        headers: {'Authorization': 'Bearer ' + token}
+      });
+      if (res.status === 401 || res.status === 403) return logout();
+      render(await res.json());
     }
 
     loadApplications();

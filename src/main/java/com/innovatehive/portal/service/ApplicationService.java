@@ -3,6 +3,7 @@ package com.innovatehive.portal.service;
 import com.innovatehive.portal.dto.ApplicationRequest;
 import com.innovatehive.portal.dto.ApplicationResponse;
 import com.innovatehive.portal.entity.Application;
+import com.innovatehive.portal.entity.Status;
 import com.innovatehive.portal.entity.User;
 import com.innovatehive.portal.repository.ApplicationRepository;
 import com.innovatehive.portal.repository.UserRepository;
@@ -40,10 +41,23 @@ public class ApplicationService {
         return applicationRepository.findByUserEmail(email)
                 .stream().map(this::toResponse).toList();
     }
+
     public List<ApplicationResponse> getAll() {
         return applicationRepository.findAll()
                 .stream().map(this::toResponse).toList();
     }
+
+    public ApplicationResponse updateStatus(Long id, String status) {
+        Application app = applicationRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Application not found"));
+        try {
+            app.setStatus(Status.valueOf(status));
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new IllegalArgumentException("Invalid status");
+        }
+        return toResponse(applicationRepository.save(app));
+    }
+
     public ApplicationResponse toResponse(Application a) {
         return new ApplicationResponse(a.getId(), a.getUser().getFullName(),
                 a.getUser().getEmail(), a.getDomain(), a.getCollege(), a.getSkills(),
