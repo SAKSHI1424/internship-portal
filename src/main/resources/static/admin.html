@@ -13,12 +13,14 @@
       <button class="btn btn-outline-secondary btn-sm" onclick="logout()">Logout</button>
     </div>
 
+    <div class="row g-2 mb-3" id="stats"></div>
+
     <div class="row g-2 mb-3">
-      <div class="col-12 col-md-8">
+      <div class="col-12 col-md-6">
         <input id="search" class="form-control" placeholder="Search by name, email, college or skills"
                oninput="applyFilters()">
       </div>
-      <div class="col-12 col-md-4">
+      <div class="col-8 col-md-3">
         <select id="statusFilter" class="form-select" onchange="applyFilters()">
           <option value="">All statuses</option>
           <option>PENDING</option>
@@ -26,6 +28,9 @@
           <option>SELECTED</option>
           <option>REJECTED</option>
         </select>
+      </div>
+      <div class="col-4 col-md-3">
+        <button class="btn btn-success w-100" onclick="exportCsv()">Export CSV</button>
       </div>
     </div>
 
@@ -52,6 +57,7 @@
     const STATUSES = ['PENDING', 'SHORTLISTED', 'SELECTED', 'REJECTED'];
     const COLORS = {PENDING: 'secondary', SHORTLISTED: 'info', SELECTED: 'success', REJECTED: 'danger'};
     let allApplications = [];
+    let currentList = [];
 
     function logout() {
       localStorage.clear();
@@ -72,16 +78,33 @@
       loadApplications();
     }
 
+    function renderStats() {
+      const counts = {};
+      STATUSES.forEach(s => counts[s] = allApplications.filter(a => a.status === s).length);
+      const card = (label, value, color) => `
+        <div class="col-6 col-md">
+          <div class="card text-center border-${color}">
+            <div class="card-body py-2">
+              <div class="fs-4 fw-bold text-${color}">${value}</div>
+              <div class="small text-muted">${label}</div>
+            </div>
+          </div>
+        </div>`;
+      document.getElementById('stats').innerHTML =
+        card('Total', allApplications.length, 'dark') +
+        STATUSES.map(s => card(s, counts[s], COLORS[s])).join('');
+    }
+
     function applyFilters() {
       const text = document.getElementById('search').value.toLowerCase().trim();
       const status = document.getElementById('statusFilter').value;
-      const filtered = allApplications.filter(a => {
+      currentList = allApplications.filter(a => {
         const matchesText = !text || [a.applicantName, a.applicantEmail, a.college, a.skills]
           .some(v => (v || '').toLowerCase().includes(text));
         const matchesStatus = !status || a.status === status;
         return matchesText && matchesStatus;
       });
-      render(filtered);
+      render(currentList);
     }
 
     function render(list) {
@@ -111,12 +134,33 @@
         </tr>`).join('');
     }
 
+    function exportCsv() {
+      if (currentList.length === 0) {
+        document.getElementById('msg').innerText = 'Nothing to export.';
+        return;
+      }
+      const header = ['Name', 'Email', 'Domain', 'College', 'Skills', 'Resume link', 'Status', 'Submitted'];
+      const rows = currentList.map(a => [a.applicantName, a.applicantEmail, a.domain, a.college,
+        a.skills, a.resumeLink || '', a.status, a.submittedAt.replace('T', ' ').substring(0, 16)]);
+      const csv = [header, ...rows]
+        .map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','))
+        .join('\r\n');
+      const blob = new Blob(['\ufeff' + csv], {type: 'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'applications.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
     async function loadApplications() {
       const res = await fetch('/api/admin/applications', {
         headers: {'Authorization': 'Bearer ' + token}
       });
       if (res.status === 401 || res.status === 403) return logout();
       allApplications = await res.json();
+      renderStats();
       applyFilters();
     }
 
