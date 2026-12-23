@@ -7,6 +7,7 @@ import com.innovatehive.portal.entity.Status;
 import com.innovatehive.portal.entity.User;
 import com.innovatehive.portal.repository.ApplicationRepository;
 import com.innovatehive.portal.repository.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -34,7 +35,11 @@ public class ApplicationService {
         app.setCollege(req.college());
         app.setSkills(req.skills());
         app.setResumeLink(req.resumeLink());
-        return toResponse(applicationRepository.save(app));
+        try {
+            return toResponse(applicationRepository.save(app));
+        } catch (DataIntegrityViolationException e) {
+            throw new IllegalStateException("You have already submitted an application");
+        }
     }
 
     public List<ApplicationResponse> getMine(String email) {

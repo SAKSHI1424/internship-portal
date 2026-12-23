@@ -64,7 +64,8 @@
       if (list.length > 0) showStatus(list[0]);
     }
 
-    async function submitApplication() {
+       async function submitApplication() {
+      const btn = document.querySelector('#formBox button');
       const body = {
         domain: document.getElementById('domain').value,
         college: document.getElementById('college').value,
@@ -75,13 +76,20 @@
         document.getElementById('msg').innerText = 'Please fill domain, college and skills.';
         return;
       }
+      btn.disabled = true;
+      btn.innerText = 'Submitting...';
       const res = await fetch('/api/applications', {
         method: 'POST', headers: authHeaders(), body: JSON.stringify(body)
       });
       if (res.status === 401 || res.status === 403) return logout();
       const data = await res.json();
-      if (res.ok) showStatus(data);
-      else document.getElementById('msg').innerText = data.message;
+      if (res.ok) {
+        showStatus(data);
+      } else {
+        document.getElementById('msg').innerText = data.message;
+        btn.disabled = false;
+        btn.innerText = 'Submit';
+      }
     }
 
     loadMine();
